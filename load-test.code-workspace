@@ -1,0 +1,17 @@
+{
+	"folders": [
+		{
+			"path": "load-test-k6"
+		},
+		{
+			"path": "loadtest-go-fiber"
+		},
+		{
+			"path": "load-test-spring"
+		},
+		{
+			"path": "loadtest-express-nodejs"
+		}
+	],
+	"settings": {}
+}
