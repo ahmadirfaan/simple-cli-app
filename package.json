@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node main.js",
-    "build": "tsc main.ts --target es2015"
+    "build": "tsc main.ts --target es2015",
+    "test": "tsc main.test.ts --target es2015"
   },
   "keywords": ["tenderboard", "case-study", "quiz"],
   "author": "",
