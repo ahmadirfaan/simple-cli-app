@@ -8,7 +8,7 @@ function getRandomPhoneSeries(): string {
 interface RepairLog {
   customerName: string;
   phone: string;
-  phoneRepairBy: string;
+  phoneRepairedBy: string;
 }
 
 class Technician {
@@ -60,7 +60,7 @@ class Technician {
         this._repairLogs.push({
           customerName: customer.name,
           phone: customer.phoneSeries,
-          phoneRepairBy: this._name
+          phoneRepairedBy: this._name
         });
 
         this._isBusy = false;
@@ -68,8 +68,6 @@ class Technician {
       }, this._averageRepairTime * 1000);
     });
   }
-
-  // you can add your own method here
 
 }
 
@@ -112,7 +110,6 @@ class ServiceCenter {
   private _address: string;
   private _technicians: Technician[];
   private _customers: Customer[];
-  private _customerQueue: Customer[];
   private _startTime: number;
 
   constructor(name: string, address: string, technicians: Technician[], customers: Customer[]) {
@@ -120,7 +117,6 @@ class ServiceCenter {
     this._address = address;
     this._technicians = technicians;
     this._customers = customers;
-    this._customerQueue = [...customers];
     this._startTime = 0;
   }
 
@@ -131,39 +127,25 @@ class ServiceCenter {
   public async startOperating() {
     this._startTime = Date.now();
 
-    // Start processing customers recursively
-    await this.processCustomers();
+    while (this._customers.length > 0 || this._technicians.some(tech => tech.isBusy)) {
+      await this.processCustomers();
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
 
-    // Print final summary
     this.printSummary();
   }
 
   private async processCustomers(): Promise<void> {
-    // Base case: no more customers in queue
-    if (this._customerQueue.length === 0) {
-      return;
-    }
+    //assign waiting customers to available technicians
+    this._technicians.forEach(tech => {
+      if (!tech.isBusy && this._customers.length > 0) {
+        const customer = this._customers.shift()!;
+        console.log(`${tech.name} available, call another customer...`);
 
-    // Find available technician
-    const availableTechnician = this._technicians.find(tech => !tech.isBusy);
-
-    if (availableTechnician && this._customerQueue.length > 0) {
-      const customer = this._customerQueue.shift()!;
-      console.log(`${availableTechnician.name} available, call another customer...`);
-
-      // Start repair (non-blocking)
-      availableTechnician.repairing(customer).then(() => {
-        // After repair is done, process next customer recursively
-        this.processCustomers();
-      });
-
-      // Immediately try to assign next customer to another technician
-      await this.processCustomers();
-    } else {
-      // Wait a bit and try again
-      await new Promise(resolve => setTimeout(resolve, 100));
-      await this.processCustomers();
-    }
+        // Start repair (fire and forget - the main loop monitors isBusy state)
+        tech.repairing(customer);
+      }
+    });
   }
 
   private printSummary() {
@@ -179,13 +161,19 @@ class ServiceCenter {
       allLogs.push(...tech.repairLogs);
     });
 
-    // Display in table format
-    console.table(allLogs);
+    // Sort all logs based on customer name
+    allLogs.sort((a, b) => a.customerName.localeCompare(b.customerName));
 
+    // Display in table format
+    const logTable = allLogs.map(log => ({
+      'Customer Name': log.customerName,
+      'Phone Group': log.phone,
+      'Technician': log.phoneRepairedBy
+    }));
+
+    console.table(logTable);
     console.log(`\nDone in ${elapsedTime}s.`);
   }
-
-  // you can add your own method here
 }
 
 // ====================================================================================
@@ -207,7 +195,12 @@ const customers = new Array(10).fill(null).map((_, index) => {
 // Define Service Center
 const serviceCenter: ServiceCenter = new ServiceCenter('First Service Center', 'Long Ring Long Land Street', technicians, customers);
 console.log('Customer on queue: ');
-console.table(customers);
+const customerTable = customers.map(c => ({
+  'Customer Name': c.name,
+  'Phone Series': c.phoneSeries,
+  'Queue Number': c.queueNumber
+}));
+console.table(customerTable);
 console.log('\n');
 
 // Begin Operating
